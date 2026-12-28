@@ -14,8 +14,24 @@ nav{position:sticky;bottom:0;background:#fff9f1f7;border-top:1px solid #c9c4bd;p
 .grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;align-items:center;row-gap:5px;margin-inline:-9px}.grid b{font-size:14px;padding-bottom:6px}.grid button{font:18px system-ui;position:relative;height:clamp(39px,5.4svh,51px)}.marked:before{content:'';position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%) rotate(-12deg);width:36px;height:32px;border:2px solid #ae1028;border-radius:55% 45% 51% 49%}.marked svg{position:absolute;width:15px;height:15px;right:-2px;top:0;color:#ac1028;stroke-width:3}.today{font-weight:bold!important;text-decoration:underline;text-underline-offset:5px}
 .totals{display:flex;text-align:center;border-top:1.5px solid;padding:19px 0;margin:auto 0}.totals div{flex:1}.totals div+div{border-left:1px solid}.num{display:table;margin:0 auto 13px;font:54px/1.1 'Bradley Hand','Segoe Print',cursive;transform:rotate(-5deg);border-bottom:5px double #b01229;padding:0 7px}
 .primary,.outline{display:block;width:100%;border-radius:40px;font:bold 19px system-ui;padding:12px;background:#c0142c;color:white}.outline{background:transparent;color:#820d27;border:1px solid;font-size:16px}.section,article{border-top:1px solid;padding-top:12px;overflow-wrap:anywhere}.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chips button{border:1px solid;border-radius:22px;padding:7px 10px;font-size:14px}.chips .on{background:#87112a;color:white}input,textarea{background:#fffaf390;border:1px solid #776962;border-radius:9px;padding:9px;max-width:100%}textarea{width:100%;margin-top:7px}input[type=number]{width:89px}input[type=date]{max-width:56%}.hearts{color:#890c29}.hearts svg{width:32px;height:32px}.filled{fill:currentColor}.note{font:21px 'Bradley Hand',cursive;white-space:pre-wrap;margin:8px 0}.danger{color:#98122b}.chart{display:flex;align-items:end;justify-content:space-between;height:145px;border-bottom:1px solid;padding:0 3px}.chart div{text-align:center;font-size:13px;width:7%}.chart i,.bar{display:block;background:repeating-linear-gradient(-40deg,#ab1433 0 2px,transparent 2px 4px);border:1px solid #a51329;margin:4px auto}.bar{height:9px;margin:6px 0 14px}.card{text-align:center;padding:32px 0;overflow-wrap:anywhere}.card h2{margin-bottom:26px}.card strong{display:block;font:800 36px system-ui;color:#870d29;margin:22px 0}details{padding:10px 0}summary{cursor:pointer}details>*{margin-bottom:12px}#warning{color:#900}button:focus-visible{outline:2px solid #731029}
+header{position:relative}
+#privacy{position:absolute;right:-8px;top:50%;transform:translateY(-54%);width:44px;height:44px;display:grid;place-items:center}
+#privacy svg{width:21px;height:21px;margin:0;transform:none;stroke-width:1.75}
+#privacy[hidden],.away main,.away nav{visibility:hidden}
+.back{align-self:flex-start;color:#860e2b;font-size:16px}
+.lock-page{display:flex;flex-direction:column;align-items:stretch;gap:18px;text-align:center;margin:auto 0;padding:16px 0 max(26px,env(safe-area-inset-bottom))}
+.lock-page .seal svg{width:54px;height:54px;color:#890c29;stroke-width:1.45}
+.lock-page h2{font-size:23px}
+.tip{font:16px/1.48 -apple-system,system-ui,sans-serif}
+.tip:empty{display:none}
+.lock-page details input{width:100%}
+.lock-page input[type=checkbox]{width:20px;height:20px;vertical-align:middle;accent-color:#890c29}
+.recovery-code{background:#fffaf6;border:1px dashed #980e2b;color:#800f2b;border-radius:12px;padding:14px 6px;font:bold 18px/1.7 monospace;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.lock-page summary{padding:9px 0}
+.lock-page details{padding:0}
+@media(max-width:370px){header{font-size:39px}header svg{width:26px;height:26px}#privacy{right:-13px}}
 </style>
-<body><header>crybaby</header><div id="warning" role="alert"></div><main></main><nav></nav>
+<body><header>crybaby<button type="button" id="privacy" hidden aria-label="diary lock" title="diary lock"></button></header><div id="warning" role="alert"></div><main></main><nav></nav>
 <script>
 'use strict';
 const $=s=>document.querySelector(s), main=$('main'),nav=$('nav'),key='crybaby-v1';
@@ -29,12 +45,151 @@ const months='january february march april may june july august september octobe
 const choices={reason:'family|friends|relationship|school|appearance|self-esteem|stress|health|movie / series|music|nostalgia|no reason|other'.split('|'),emotion:'sadness anger anxiety disappointment hurt loneliness exhaustion happiness relief love other'.split(' ')};
 let data=[],snapshot=null,month=today().slice(0,7),year=+month.slice(0,4),page='home',filter='',draft,slide=0,expanded=new Set();
 function valid(a){return Array.isArray(a)&&new Set(a.map(e=>e.id)).size===a.length&&a.every(e=>typeof e.id==='string'&&/^\d{4}-\d\d-\d\d$/.test(e.date)&&local(new Date(e.date+'T12:00'))===e.date&&/^([01]\d|2[0-3]):[0-5]\d$/.test(e.time)&&[e.reason,e.emotion].every(l=>Array.isArray(l)&&l.every(v=>typeof v==='string'))&&typeof e.notes==='string'&&Number.isInteger(e.intensity)&&e.intensity>=0&&e.intensity<=5&&Number.isInteger(e.duration)&&e.duration>=0&&e.duration<=1440)}
-try{snapshot=localStorage.getItem(key);let a=JSON.parse(snapshot??'[]');if(!valid(a))throw Error();data=a}catch{$('#warning').textContent='Storage unavailable or unreadable. Check browser settings before logging.';snapshot=false}
-function commit(a){try{if(snapshot!==localStorage.getItem(key)||!valid(a))throw Error();let s=JSON.stringify(a);localStorage.setItem(key,s);snapshot=s;data=a;return true}catch{alert('Could not save. Check storage or reload if another tab changed your diary.');return false}}
+// One atomic item holds either the original entries or an authenticated encrypted
+// envelope. A single random diary key is wrapped twice, never stored in the clear.
+const vaultFormat='crybaby-vault-v1';
+const utf8=new TextEncoder(), decodeText=new TextDecoder('utf-8',{fatal:true});
+const randomBytes=n=>crypto.getRandomValues(new Uint8Array(n));
+function base64(bytes){
+  const u=new Uint8Array(bytes);
+  let s='';
+  for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));
+  return btoa(s)
+}
+function bytes(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+function aes(raw){
+  return crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])
+}
+function params(iv,role){
+  return {name:'AES-GCM',iv,additionalData:utf8.encode(vaultFormat+'/'+role),tagLength:128}
+}
+async function seal(k,plain,role){
+  const iv=randomBytes(12);
+  return {iv:base64(iv),box:base64(await crypto.subtle.encrypt(params(iv,role),k,plain))}
+}
+async function unseal(k,packet,role){
+  return crypto.subtle.decrypt(params(bytes(packet.iv),role),k,bytes(packet.box))
+}
+function newCode(){
+  return Array.from(randomBytes(16),v=>v.toString(16).padStart(2,'0')).join('').toUpperCase().match(/.{4}/g).join('-')
+}
+function recoveryKey(code){
+  const cleaned=code.toUpperCase().replace(/[\s-]/g,'');
+  if(!/^[A-F0-9]{32}$/.test(cleaned))throw Error('invalid code');
+  return aes(Uint8Array.from(cleaned.match(/../g),v=>parseInt(v,16)))
+}
+function supportsLock(){
+  return window.isSecureContext && location.protocol==='https:' && !!window.PublicKeyCredential &&
+    !!navigator.credentials?.create && !!navigator.credentials?.get && !!window.crypto?.subtle
+}
+async function registerPasskey(){
+  const userID=randomBytes(32);
+  const label='crybaby '+base64(userID).slice(0,7);
+  const credential=await navigator.credentials.create({publicKey:{
+    rp:{name:'crybaby',id:location.hostname},
+    user:{id:userID,name:label,displayName:label},
+    challenge:randomBytes(32),
+    pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+    authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',userVerification:'required'},
+    attestation:'none',timeout:90000,extensions:{prf:{}}
+  }});
+  if(!credential?.rawId?.byteLength)throw Error('cancelled');
+  if(credential.getClientExtensionResults().prf?.enabled===false)throw Error('no-prf');
+  return {cred:base64(credential.rawId),salt:base64(randomBytes(32))}
+}
+async function passkeyKey(info){
+  const challenge=randomBytes(32);
+  const answer=await navigator.credentials.get({publicKey:{
+    rpId:location.hostname,challenge,timeout:90000,userVerification:'required',
+    allowCredentials:[{type:'public-key',id:bytes(info.cred)}],
+    extensions:{prf:{eval:{first:bytes(info.salt)}}}
+  }});
+  if(!answer || base64(answer.rawId)!==info.cred)throw Error('wrong key');
+  const client=JSON.parse(decodeText.decode(answer.response.clientDataJSON));
+  const nonce=base64(challenge).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+  const flags=new Uint8Array(answer.response.authenticatorData)[32];
+  if(client.type!=='webauthn.get'||client.origin!==location.origin||client.challenge!==nonce||
+     client.crossOrigin||(flags&5)!==5)throw Error('verification failed');
+  // No server login. Access requires the actual PRF output to decrypt the diary.
+  const result=answer.getClientExtensionResults().prf?.results?.first;
+  if(result?.byteLength!==32)throw Error('no-prf');
+  return aes(result)
+}
+async function readDiary(v,wrappingKey,slot){
+  const raw=await unseal(wrappingKey,v[slot],slot);
+  const session=await aes(raw);
+  new Uint8Array(raw).fill(0);
+  const entries=JSON.parse(decodeText.decode(await unseal(session,v.payload,'entries')));
+  if(!valid(entries))throw Error('invalid diary');
+  return {session,entries}
+}
+async function prepareVault(info,pass,code,entries){
+  const recovery=await recoveryKey(code);
+  const raw=randomBytes(32);
+  const diaryKey=await aes(raw);
+  const v={format:vaultFormat,cred:info.cred,salt:info.salt,
+    pass:await seal(pass,raw,'pass'), recovery:await seal(recovery,raw,'recovery')};
+  raw.fill(0);
+  const original=JSON.stringify(entries);
+  v.payload=await seal(diaryKey,utf8.encode(original),'entries');
+  // Test both unlock paths before replacing any existing data.
+  for(const [slot,k] of [['pass',pass],['recovery',recovery]]){
+    const checked=await readDiary(v,k,slot);
+    if(JSON.stringify(checked.entries)!==original)throw Error('check failed')
+  }
+  return v
+}
+let vault=null,sessionKey=null,epoch=0,setup=null,disabling=false,pausedDraft=null;
+function locked(){return !!vault&&!sessionKey}
+function loadStore(){
+  epoch++;sessionKey=null;vault=null;setup=null;data=[];draft=null;
+  pausedDraft=null;disabling=false;expanded.clear();page='home';filter='';slide=0;
+  $('#warning').textContent='';
+  try{
+    snapshot=localStorage.getItem(key);
+    const obj=JSON.parse(snapshot??'[]');
+    if(obj?.format===vaultFormat && obj.cred && obj.salt && obj.pass && obj.recovery && obj.payload)vault=obj;
+    else if(valid(obj))data=obj;
+    else throw Error('unreadable')
+  }catch{
+    snapshot=false;
+    $('#warning').textContent='Storage unavailable or unreadable. Keep your data and reopen the app.'
+  }
+}
+function writeStore(next,expected,ticket){
+  if(ticket!==epoch||expected===false||expected!==snapshot||localStorage.getItem(key)!==expected)
+    throw Error('stale');
+  const s=JSON.stringify(next);
+  localStorage.setItem(key,s);
+  snapshot=s
+}
+async function commit(a){
+  const ticket=epoch,expected=snapshot;
+  try{
+    if(locked()||!valid(a))throw Error('invalid');
+    const next=vault?{...vault,payload:await seal(sessionKey,utf8.encode(JSON.stringify(a)),'entries')}:a;
+    writeStore(next,expected,ticket);
+    if(vault)vault=next;
+    data=a;
+    return true
+  }catch{
+    if(ticket===epoch)alert('Could not save. Check storage or reload if another tab changed your diary.');
+    return false
+  }
+}
+
 function btn(label,fn,cls='',host=main){let b=document.createElement('button');b.type='button';b.innerHTML=label;b.className=cls;b.onclick=fn;host.append(b);return b}
 function add(html,cls='',host=main){let d=document.createElement('div');d.className=cls;d.innerHTML=html;host.append(d);return d}
 function go(p,f=''){page=p;filter=f;window.scrollTo(0,0);draw()}
-function draw(){main.replaceChildren();nav.replaceChildren();nav.hidden=page==='form';nav.style.display=nav.hidden?'none':'flex';for(let p in icons)btn(svg(icons[p])+p,()=>go(p),page===p?'active':'',nav);({home,diary,form,stats,wrapped})[page]()}
+function draw(){
+  main.replaceChildren();nav.replaceChildren();
+  const blocked=locked()||snapshot===false,hide=blocked||page==='form'||page==='privacy';
+  privacyButton.hidden=hide;nav.hidden=hide;nav.style.display=hide?'none':'flex';
+  if(snapshot===false)return;
+  if(locked()){lockedScreen();return}
+  if(!hide)for(let p in icons)btn(svg(icons[p])+p,()=>go(p),page===p?'active':'',nav);
+  ({home,diary,form,stats,wrapped,privacy})[page]()
+}
 function arrows(title,change){let r=add('','row');btn('‹',()=>change(-1),'',r).ariaLabel='previous';add('<h2>'+title+'</h2>','',r);btn('›',()=>change(1),'',r).ariaLabel='next'}
 function home(){
  let [y,m]=month.split('-').map(Number);
@@ -70,14 +225,14 @@ function form(){
  rate();
  add('<label for="minutes">duration</label><span><input id="minutes" type="number" min="0" max="1440" placeholder="—" value="'+(e.duration||'')+'"> min</span>','row section');
  add('<label>notes<textarea rows="3"></textarea></label>','section');$('textarea').value=e.notes;
- btn('save',()=>{for(let v of main.querySelectorAll('input'))if(!v.reportValidity())return;
+ btn('save',async()=>{for(let v of main.querySelectorAll('input'))if(!v.reportValidity())return;
  e.date=$('input[type=date]').value;e.time=$('input[type=time]').value;e.duration=+$('#minutes').value;e.notes=$('textarea').value;
- if(commit([...data.filter(x=>x.id!==e.id),e])){month=e.date.slice(0,7);year=+month.slice(0,4);go(exists?'diary':'home')}},'primary');
- if(exists)btn('delete entry',()=>{if(confirm('Delete this entry?')&&commit(data.filter(x=>x.id!==e.id)))go('diary')},'danger')
+ if(await commit([...data.filter(x=>x.id!==e.id),e])){month=e.date.slice(0,7);year=+month.slice(0,4);go(exists?'diary':'home')}},'primary');
+ if(exists)btn('delete entry',async()=>{if(confirm('Delete this entry?')&&await commit(data.filter(x=>x.id!==e.id)))go('diary')},'danger')
 }
 function download(url,name){let a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove()}
 function diary(){
- add('<h2>diary</h2>');if(filter)btn('← all entries',()=>go('diary'));
+ add('<h2>diary</h2>');btn('diary lock'+(vault?' · on':''),()=>go('privacy'),'outline');if(filter)btn('← all entries',()=>go('diary'));
  let list=data.filter(e=>!filter||e.date===filter).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
  if(!list.length)add('your diary is empty ♡','card');
  for(let e of list){
@@ -86,8 +241,8 @@ function diary(){
  let d=add(esc([...e.reason,...e.emotion,e.duration?e.duration+' min':''].filter(Boolean).join(' · '))+'<div class="hearts">'+ '♥ '.repeat(e.intensity)+'</div><p class="note">'+esc(e.notes)+'</p>');d.style.overflowWrap='anywhere'}
  btn('+ log a cry',()=>edit(null,filter||today()),'primary');
  add('<details><summary>backup & restore</summary><p>Only on this device. Save a private copy before clearing website data. The file contains your notes in plain text.</p><button class="outline" id="backup">save backup</button><label>merge backup <input type="file" accept=".json,application/json"></label></details>');
- $('#backup').onclick=()=>{let u=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));download(u,'crybaby-'+today()+'.json');setTimeout(()=>URL.revokeObjectURL(u),60000)};
- $('input').onchange=async ev=>{try{let a=JSON.parse(await ev.target.files[0].text());if(!valid(a))throw Error();let fresh=a.filter(e=>!data.some(x=>x.id===e.id));if(confirm('Add '+fresh.length+' new entries? Existing entries stay unchanged.')&&commit(data.concat(fresh)))go('diary')}catch{alert('Choose a valid crybaby backup.')}}
+ $('#backup').onclick=()=>{if(vault && !confirm('Save an unencrypted backup? Anyone with this file can read the entries. Keep it private.'))return;let u=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));download(u,'crybaby-'+today()+'.json');setTimeout(()=>URL.revokeObjectURL(u),60000)};
+ $('input').onchange=async ev=>{const t=epoch;try{let a=JSON.parse(await ev.target.files[0].text());if(t!==epoch||locked())return;if(!valid(a))throw Error();let fresh=a.filter(e=>!data.some(x=>x.id===e.id));if(confirm('Add '+fresh.length+' new entries? Existing entries stay unchanged.')&&await commit(data.concat(fresh)))go('diary')}catch{alert('Choose a valid crybaby backup.')}}
 }
 function summary(){
  let a=data.filter(e=>e.date.startsWith(year+'-')),counts=Array(12).fill(0);
@@ -116,6 +271,155 @@ function wrapped(){
  btn('save card',()=>{let c=document.createElement('canvas');c.width=1080;c.height=1920;let ctx=c.getContext('2d');ctx.fillStyle='#fff9f1';ctx.fillRect(0,0,1080,1920);ctx.fillStyle='#cad9eb';for(let i=40;i<1920;i+=90)ctx.fillRect(0,i,1080,2);ctx.fillStyle='#ae1833';ctx.fillRect(60,0,2,1920);ctx.textAlign='center';for(let [s,y,f] of [['crybaby ♡',350,120],[year+' wrapped',500,54],[value,990,135],[label,1140,48]]){ctx.font='bold '+f+'px '+(f>90?'sans-serif':'monospace');ctx.fillStyle=y===990?'#890c29':'#181515';ctx.fillText(s,540,y,944)}download(c.toDataURL(),'crybaby-'+year+'-'+(slide+1)+'.png')},'primary');
  btn('back to stats',()=>go('stats'))
 }
-draw();
+const lockSymbol=svg('M6 10H18Q20 10 20 12V20Q20 22 18 22H6Q4 22 4 20V12Q4 10 6 10ZM7 10V7A5 5 0 0 1 17 7V10M12 15V17');
+const scanSymbol=svg('M3 8V5Q3 3 5 3H8M16 3H19Q21 3 21 5V8M21 16V19Q21 21 19 21H16M8 21H5Q3 21 3 19V16M8 9V11M16 9V11M12 9V13L11 14M8 16Q12 19 16 16');
+const privacyButton=$('#privacy');
+privacyButton.innerHTML=lockSymbol;
+privacyButton.onclick=()=>go('privacy');
+const faceLabel=()=>/iPhone/.test(navigator.userAgent)?'Face ID':'passkey';
+function tip(s,host=main){return add(s,'tip',host)}
+function lockPage(title,icon){
+  const area=add('','lock-page');
+  add(icon,'seal',area);
+  add('<h2>'+title+'</h2>','',area);
+  return area
+}
+function feedback(err,protectedNow){
+  if(err.message==='no-prf'||err.name==='NotSupportedError')
+    return protectedNow?'This provider cannot open this diary. Try the original passkey or your recovery code.':
+      'This provider does not support diary encryption. Try Apple Passwords on an updated iPhone. Lock is still off.';
+  if(err.message==='stale')return 'Your diary changed elsewhere. Reopen crybaby before continuing.';
+  if(err.name==='QuotaExceededError')return 'Not enough space. Nothing was changed.';
+  return protectedNow?'Still locked. Use your original passkey or your recovery code.':
+    'Setup did not finish. Lock is off and your entries are unchanged. Try again.'
+}
+function action(label,run,host=main,kind='primary'){
+  const b=btn(label,async()=>{
+    if(b.disabled)return;
+    const ticket=epoch;
+    b.disabled=true;
+    try{await run(ticket)}
+    catch(err){if(ticket===epoch&&b.isConnected)message.textContent=feedback(err,!!vault)}
+    finally{b.disabled=false}
+  },kind,host);
+  const message=add('','tip danger',host);
+  message.setAttribute('role','alert');
+  return b
+}
+function privacy(){
+  const face=faceLabel();
+  const back=btn('‹ back',()=>{epoch++;setup=null;go('home')},'back');
+  if(vault){
+    const area=lockPage('diary lock is on',lockSymbol);
+    tip('Your entries here are encrypted. The diary locks when you leave it. Keep your passkey and recovery code safe.',area);
+    btn('lock now',()=>lockDiary(),'primary',area);
+    btn('turn off diary lock',()=>{
+      if(confirm('Verify again to turn off protection. Your entries here will be stored without encryption.'))lockDiary(true)
+    },'outline',area);
+    return
+  }
+  if(!setup){
+    const area=lockPage('diary lock',scanSymbol);
+    tip('Encrypt this diary and lock it whenever you leave. Your device verifies your passkey with Face ID, Touch ID or its passcode.',area);
+    tip('Only this copy of crybaby is protected. Keep a private backup. A recovery code cannot restore deleted data.',area);
+    if(data.length)btn('back up first',()=>go('diary'),'outline',area);
+    if(!supportsLock()){
+      tip('Passkey encryption is unavailable here. Open the installed app on an updated iPhone. Lock is off.',area);
+      return
+    }
+    action('set up '+face,async ticket=>{
+      const info=await registerPasskey();
+      if(ticket!==epoch||page!=='privacy')return;
+      setup={info,code:newCode()};
+      draw()
+    },area);
+    return
+  }
+  back.textContent='‹ cancel setup';
+  const area=lockPage('your recovery code',lockSymbol);
+  tip('Save this code in a password manager or write it down privately. It can unlock this diary if you lose the passkey. Never share it.',area);
+  const code=add('','recovery-code',area);
+  code.textContent=setup.code;
+  btn('copy code',async ev=>{
+    const button=ev.currentTarget;
+    try{await navigator.clipboard.writeText(code.textContent);button.textContent='copied'}
+    catch{button.textContent='hold the code above to copy'}
+  },'outline',area);
+  const check=add('<label><input type="checkbox"> I saved my recovery code</label>','tip',area).querySelector('input');
+  const activate=action('verify & lock',async ticket=>{
+    if(!check.checked||!setup)return;
+    const expected=snapshot,pending=setup;
+    const pass=await passkeyKey(pending.info);
+    if(ticket!==epoch||setup!==pending)return;
+    const next=await prepareVault(pending.info,pass,pending.code,data);
+    if(ticket!==epoch||setup!==pending||document.hidden)return;
+    writeStore(next,expected,ticket);
+    vault=next;setup=null;code.textContent='';lockDiary()
+  },area);
+  activate.disabled=true;
+  check.onchange=()=>{activate.disabled=!check.checked};
+  tip('Confirm the same passkey once more. Until verification succeeds, the lock is off.',area)
+}
+function lockDiary(turnOff=false){
+  if(!vault)return;
+  if(sessionKey&&page==='form'&&draft){
+    // Retain a draft only in encrypted memory while switching apps.
+    const temp={...draft,date:$('input[type=date]').value,time:$('input[type=time]').value,
+      minutes:$('#minutes').value,notes:$('textarea').value};
+    pausedDraft=seal(sessionKey,utf8.encode(JSON.stringify(temp)),'draft').catch(()=>null)
+  }
+  epoch++;disabling=turnOff;data=[];sessionKey=null;draft=null;setup=null;expanded.clear();
+  page='home';filter='';slide=0;window.scrollTo(0,0);draw()
+}
+async function authenticate(ticket,code=null){
+  const v=vault,expected=snapshot,turnOff=disabling;
+  const k=code===null?await passkeyKey(v):await recoveryKey(code);
+  const opened=await readDiary(v,k,code===null?'pass':'recovery');
+  let temp=null;
+  if(pausedDraft){
+    const packet=await pausedDraft;
+    if(packet)temp=JSON.parse(decodeText.decode(await unseal(opened.session,packet,'draft')))
+  }
+  if(ticket!==epoch||v!==vault||document.hidden||expected!==localStorage.getItem(key))throw Error('stale');
+  if(turnOff){
+    writeStore(opened.entries,expected,ticket);
+    vault=null;sessionKey=null;
+  }else sessionKey=opened.session;
+  epoch++;data=opened.entries;disabling=false;pausedDraft=null;
+  if(temp){
+    draft=temp;go('form');$('#minutes').value=temp.minutes
+  }else go(turnOff?'privacy':'home')
+}
+function lockedScreen(){
+  const area=lockPage(disabling?'turn off diary lock?':'diary locked',scanSymbol);
+  tip(disabling?'Verify to store your diary without encryption.':'Your entries stay private until you unlock this diary.',area);
+  if(supportsLock())action((disabling?'verify with ':'unlock with ')+faceLabel(),t=>authenticate(t),area);
+  else tip('Passkeys are unavailable here. Use your recovery code.',area);
+  const more=document.createElement('details');
+  area.append(more);
+  more.innerHTML='<summary>use recovery code</summary><input type="password" aria-label="recovery code" autocomplete="off" spellcheck="false" placeholder="recovery code">';
+  const input=more.querySelector('input');
+  action(disabling?'verify code':'unlock',async t=>{
+    const code=input.value;
+    input.value='';
+    await authenticate(t,code)
+  },more,'outline');
+  if(disabling)btn('cancel',()=>{epoch++;disabling=false;draw()},'back',area)
+}
+function privacyChanged(){
+  if(document.hidden&&sessionKey)lockDiary()
+}
+function checkStore(){
+  try{if(localStorage.getItem(key)!==snapshot){loadStore();draw()}}catch{if(sessionKey)lockDiary()}
+}
+document.addEventListener('visibilitychange',()=>{
+  document.body.classList.toggle('away',document.hidden&&Boolean(vault||setup));
+  if(document.hidden)privacyChanged();else checkStore()
+});
+window.addEventListener('pagehide',()=>{if(sessionKey)lockDiary()});
+window.addEventListener('pageshow',()=>{document.body.classList.remove('away');checkStore()});
+window.addEventListener('storage',e=>{if(e.key===key||e.key===null)checkStore()});
+
+loadStore();draw();
 if(location.protocol==='https:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>$('#warning').textContent='Offline mode unavailable.');
 </script></body></html>

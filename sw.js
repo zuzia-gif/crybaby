@@ -1,15 +1,17 @@
 const scope = self.registration.scope;
-const current = 'crybaby-v3-' + scope;
+const current = 'crybaby-v4-' + scope;
 const files = ['./', './index.html', './heart.png', './apple-touch-icon-v3.png', './app.webmanifest'];
 self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(current);
   await cache.addAll(files.map(path => new Request(new URL(path, scope), {cache:'reload'})));
-  await self.skipWaiting();
+const updated = await cache.match('./index.html');
+if (!updated || !(await updated.text()).includes('crybaby-vault-v1')) throw new Error('Pending app update');
+await self.skipWaiting();
 })()));
 
 self.addEventListener('activate', event => event.waitUntil((async () => {
   await self.clients.claim();
-  await Promise.all(['crybaby-v1-', 'crybaby-v2-'].map(v => caches.delete(v + scope)));
+  await Promise.all(['crybaby-v1-', 'crybaby-v2-', 'crybaby-v3-'].map(v => caches.delete(v + scope)));
 })()));
 
 self.addEventListener('fetch', event => {
